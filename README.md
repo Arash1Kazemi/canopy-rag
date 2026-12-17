@@ -1,5 +1,7 @@
 # AI Engineering: Offline Hierarchical RAG Project
 
+Open the [project guide from Phase 0 through Phase 11](docs/project_from_zero.html) for the City example, the phase roadmap and an interactive transfer walkthrough.
+
 ## Run with Docker and SQLite
 
 Run these commands from `UNI-Project` with Docker Desktop running.
