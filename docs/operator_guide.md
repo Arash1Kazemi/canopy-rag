@@ -421,7 +421,7 @@ The first command makes the files and checks them. `--check` only checks the fil
 & $py -m rag_core ingest-case-study --ocr
 ```
 
-Add `--markdown` to read the Markdown files only. Note: `data/project.sqlite` is stale (its manifest has no `real_file` column), so the command prints a note and reads Markdown. Set `$env:RAG_DATA_DB` to a new file path to read the real files.
+Add `--markdown` to read the Markdown files only. The first manifest read upgrades missing real-file metadata in an older project database. Use `migrate-db` to apply the upgrade explicitly. To test extraction alongside existing knowledge, pass `--out` with a fresh directory so the test gets its own knowledge database.
 
 ## Troubleshooting
 

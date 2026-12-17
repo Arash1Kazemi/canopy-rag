@@ -122,10 +122,6 @@ def out_folder(args):
 
 def cmd_ingest_case_study(args):
     rows = project_rows(CASE / "documents_manifest.csv")
-    if not args.markdown and rows and "real_file" not in rows[0]:
-        print("note: the manifest in the project database has no real_file column (it was copied there before the real "
-              "DOCX and PDF files existed), so the Markdown files are read. To read the real files, point RAG_DATA_DB "
-              "at a new database file.", file=sys.stderr)
     requests = manifest_requests(CASE, args.documents, args.suffix, read_rows=lambda _: rows,
                                  real_files=not args.markdown, lvm=args.ocr)
     return run_ingest(args, requests, out_folder(args))

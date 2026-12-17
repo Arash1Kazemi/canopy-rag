@@ -24,6 +24,31 @@ def test_migration_matches_seed_rows_and_preserves_database_edits(tmp_path, monk
         assert db.execute("SELECT name FROM nodes WHERE node_id = 'N0'").fetchone() == ("Renamed Council",)
 
 
+def test_legacy_manifest_upgrade_preserves_edits_and_seeds_new_datasets(tmp_path, monkeypatch):
+    path = migrate(tmp_path / "legacy.sqlite")
+    monkeypatch.setenv("RAG_DATA_DB", str(path))
+    manifest = PROJECT / "case_study/documents_manifest.csv"
+    heldout = PROJECT / "case_study/heldout_questions.csv"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("ALTER TABLE case_study_documents_manifest DROP COLUMN real_file")
+        db.execute("ALTER TABLE case_study_documents_manifest DROP COLUMN real_format")
+        db.execute("UPDATE case_study_documents_manifest SET title = 'Local title' WHERE doc_id = 'D04'")
+        db.execute("DROP TABLE case_study_heldout_questions")
+        db.execute("DELETE FROM seed_datasets WHERE path = 'case_study/heldout_questions.csv'")
+
+    rows = project_rows(manifest)
+    expected = {row["file"]: (row["real_file"], row["real_format"]) for row in read_csv_file(manifest)}
+    assert {row["file"]: (row["real_file"], row["real_format"]) for row in rows} == expected
+    assert len(rows) == len(expected)
+    assert next(row["title"] for row in rows if row["doc_id"] == "D04") == "Local title"
+    assert project_rows(heldout) == read_csv_file(heldout)
+
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("UPDATE case_study_documents_manifest SET real_file = 'local.docx' WHERE doc_id = 'D04'")
+    migrate()
+    assert next(row["real_file"] for row in project_rows(manifest) if row["doc_id"] == "D04") == "local.docx"
+
+
 def test_default_ingestion_uses_persisted_hierarchy_and_stores_knowledge(tmp_path, monkeypatch):
     path = tmp_path / "project.sqlite"
     monkeypatch.setenv("RAG_DATA_DB", str(path))

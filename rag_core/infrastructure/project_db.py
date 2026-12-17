@@ -11,6 +11,8 @@ from .sqlite_hierarchy import SqliteHierarchyRepository
 PROJECT = Path(__file__).resolve().parents[2]
 SEED_FOLDERS = ("architecture", "case_study", "experiments", "glossary", "metrics",
                 "models", "prompts", "registry", "scope")
+DOCUMENT_MANIFEST = Path("case_study/documents_manifest.csv")
+REAL_FILE_COLUMNS = ("real_file", "real_format")
 
 
 def database_path():
@@ -30,19 +32,39 @@ def identifier(name):
     return '"' + name.replace('"', '""') + '"'
 
 
+def missing_manifest_columns(db):
+    table = identifier(table_name(DOCUMENT_MANIFEST))
+    columns = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+    return [column for column in REAL_FILE_COLUMNS if column not in columns]
+
+
+def upgrade_manifest(db, source):
+    missing = missing_manifest_columns(db)
+    if not missing:
+        return
+    table = identifier(table_name(DOCUMENT_MANIFEST))
+    rows = read_csv_file(source / DOCUMENT_MANIFEST)
+    for column in missing:
+        name = identifier(column)
+        db.execute(f"ALTER TABLE {table} ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
+        db.executemany(f'UPDATE {table} SET {name} = ? WHERE "file" = ?',
+                       ((row.get(column, ""), row["file"]) for row in rows))
+
+
 def migrate(path=None, *, source=PROJECT):
-    """Seed a database in one transaction. Existing hierarchy edits win."""
+    """Import new datasets and upgrade old manifests in one transaction."""
     path = database_path() if path is None else Path(path)
     with closing(SqliteHierarchyRepository(path)) as repository:
         db = repository.db
         with db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("CREATE TABLE IF NOT EXISTS seed_datasets (path TEXT PRIMARY KEY)")
-            if db.execute("SELECT 1 FROM seed_datasets LIMIT 1").fetchone():
-                return path
+            seeded = {row[0] for row in db.execute("SELECT path FROM seed_datasets")}
             for folder in SEED_FOLDERS:
                 for file in sorted((source / folder).glob("*.csv")):
                     relative = file.relative_to(source)
+                    if relative.as_posix() in seeded:
+                        continue
                     table = identifier(table_name(relative))
                     with file.open(encoding="utf-8", newline="") as handle:
                         reader = csv.reader(handle)
@@ -52,7 +74,9 @@ def migrate(path=None, *, source=PROJECT):
                         placeholders = ", ".join("?" for _ in columns)
                         db.executemany(f"INSERT INTO {table} VALUES ({placeholders})", reader)
                     db.execute("INSERT INTO seed_datasets VALUES (?)", (relative.as_posix(),))
-            if repository.is_empty():
+            if DOCUMENT_MANIFEST.as_posix() in seeded:
+                upgrade_manifest(db, source)
+            if not seeded and repository.is_empty():
                 nodes = _rows(db, Path("registry/node_layer_registry.csv"))
                 layers = _rows(db, Path("registry/layer_registry.csv"))
                 repository._replace(hierarchy_from_rows(nodes, layers))
@@ -74,10 +98,13 @@ def project_rows(path):
     if not database.is_file():
         migrate(database)
     with closing(sqlite3.connect(database)) as db:
-        seeded = db.execute(
+        has_seed_table = db.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'seed_datasets'"
         ).fetchone()
-        if seeded:
+        seeded = has_seed_table and db.execute(
+            "SELECT 1 FROM seed_datasets WHERE path = ?", (relative.as_posix(),)
+        ).fetchone()
+        if seeded and (relative != DOCUMENT_MANIFEST or not missing_manifest_columns(db)):
             return _rows(db, relative)
     migrate(database)
     with closing(sqlite3.connect(database)) as db:
