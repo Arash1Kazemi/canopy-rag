@@ -41,6 +41,10 @@ The application now adds the validated criterion scores and applies the same lay
 
 The raw replies and computed totals are in `results/judge-smoke/p15-gemma-computed-20261217-194150.sqlite`. Replaying the old six replies yielded the same computed totals. On the 16-point unsupported case, the judge listed the unsupported claim while awarding full points for `no_unsupported_claims`. This is a case for human calibration before transfer is automated.
 
+### Human review of reported unsupported claims
+
+The judge CLI now flags the whole run for human review if any valid repeat reports an unsupported claim. The calibration tests replay the recorded 16-point Gemma/P15 reply and a variant at the 18-point threshold. Both require review. Phase 11 can consume the review flag when transfer is implemented. [ADR 0002](decisions/0002-review-unsupported-claims.md)
+
 ## Resume here
 
 1. Compare candidate judges against human-labeled packages before enabling automatic transfer. Include unsupported claims, correct citations attached to incorrect figures, and cases where the judgment's explanation and criterion scores disagree.

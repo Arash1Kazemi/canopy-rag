@@ -88,6 +88,8 @@ def cmd_judge(args):
           f"threshold {first.threshold} out of 20\n")
     for score in result.scores:
         print_score(score)
+    if result.requires_human_review:
+        print("\nHuman review required before transfer. A judge repeat reported an unsupported claim.")
     if result.repeatability is not None:
         r = result.repeatability
         print(f"\nRepeatability (M20): same decision: {'yes' if r.same_decision else 'no'}, "

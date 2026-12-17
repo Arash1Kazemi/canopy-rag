@@ -371,6 +371,7 @@ $src = "case_study/documents/N4_transit_agency/D10_bus_fleet_inventory_v2.md"
 
 - For a `FAILED JUDGMENT`, read the stored parser error and the raw reply. Valid JSON can still contain missing criteria or values outside the rubric ranges.
 - Check that the grounded statement passes and the two flawed statements fail. Read the explanation to check that the model recognized the actual error. A failure for an unrelated reason gives weak evidence about faithfulness.
+- If any valid repeat reports an unsupported claim, the CLI prints that human review is required before transfer. Read the reported claim against the source even when the numeric score meets the threshold.
 - Check repeatability across both valid judgments. Run the three cases with `--prompt P15` and fresh run IDs to compare the prompt that asks the judge to verify claims before giving scores.
 
 4. Look at everything that was stored (the raw replies are there):

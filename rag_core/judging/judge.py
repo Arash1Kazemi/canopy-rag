@@ -31,6 +31,12 @@ class JudgeRunResult:
     scores: tuple
     repeatability: Optional[Repeatability]
 
+    @property
+    def requires_human_review(self):
+        """Hold for review if any valid repeat reports an unsupported claim."""
+        return any(score.parse_ok and any(claim.strip() for claim in score.unsupported_claims)
+                   for score in self.scores)
+
 
 class JudgeService:
     def __init__(self, model, repository, rubric, prompt, policy, clock):

@@ -1,5 +1,8 @@
 """Test area: the `judge` command (Phase 10), with a stub judge. Nothing calls a real model. Exit code 0 is a result (a pass, a fail
 or a failed judgment); exit code 2 is a setup problem (Ollama not reachable, a layer that receives nothing, a missing file)."""
+import json
+from pathlib import Path
+
 import pytest
 from baseline_runner.ollama_api import OllamaClient, OllamaError
 
@@ -47,7 +50,36 @@ def test_two_identical_runs_pass_and_both_are_stored(files, monkeypatch, capsys)
     assert "Repeat 1: PASS  19/20 (threshold 18)" in out and "Repeat 2: PASS  19/20" in out
     assert "Parent organizations" in out and "managerial" in out and "model phi4-mini:3.8b" in out
     assert "same decision: yes" in out and "same total: yes" in out
+    assert "Human review required" not in out
     assert [(s.run_id, s.repeat, s.outcome, s.total) for s in stored(files)] == [("J1", 1, "pass", 19), ("J1", 2, "pass", 19)]
+
+
+@pytest.mark.parametrize(("threshold_case", "expected_outcome", "expected_total"), [
+    (False, "fail", 16),
+    (True, "pass", 18),
+])
+def test_gemma_unsupported_claim_requires_review(files, monkeypatch, capsys, threshold_case, expected_outcome, expected_total):
+    path = Path(__file__).parent / "fixtures/judge_calibration/gemma_p15_unsupported_reply.json"
+    raw = path.read_text(encoding="utf-8")
+    if threshold_case:
+        candidate = json.loads(raw)
+        candidate["scores"]["uncertainty"] = 3
+        raw = json.dumps(candidate)
+    model = SequenceLanguageModel(reply(18), raw, model_tag="gemma3:4b")
+    monkeypatch.setattr(cli_judge, "make_language_model", lambda args: model)
+    Path(files["text"]).write_text(
+        "The Transit Agency has 135 buses and will buy 40 electric buses next year.", encoding="utf-8"
+    )
+
+    assert run(files, "--layer", "1", "--prompt", "P15", "--run-id", "gemma-calibration") == 0
+    out = capsys.readouterr().out
+    assert f"Repeat 2: {expected_outcome.upper()}  {expected_total}/20" in out
+    assert "Human review required before transfer." in out
+    assert "40 electric buses" in out
+    _, flagged = stored(files)
+    assert flagged.raw_output == raw
+    assert dict(flagged.scores)["no_unsupported_claims"] == 1
+    assert flagged.unsupported_claims and flagged.outcome == expected_outcome
 
 
 def test_the_default_is_two_runs_and_one_run_has_no_repeatability_line(files, monkeypatch, capsys):
