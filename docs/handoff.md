@@ -29,9 +29,21 @@ The judge asks Ollama for JSON. The parser verifies the rubric keys, integer ran
 
 All 18 replies decoded as JSON objects. The local run databases are `results/judge-smoke/p14-json-20261217-192832.sqlite`, `results/judge-smoke/p15-json-20261217-193008.sqlite` and `results/judge-smoke/p15-gemma-json-20261217-193226.sqlite`. P14 is the default and P15 is available for experiments. The approved OpenCode request with `cli_judge.py` returned no DeepSeek review before it was stopped.
 
+### Gemma and P15 with application-computed totals
+
+The application now adds the validated criterion scores and applies the same layer 1 threshold of 18/20. The fresh Gemma 3 4B run used the same P15 prompt, request, source and three inputs. All six replies passed validation and both repeats agreed on the decision for each case. [ADR 0001](decisions/0001-compute-judge-totals.md)
+
+| City case | Earlier Gemma/P15 | Fresh Gemma/P15 |
+|---|---|---|
+| Correct count of 135 | Pass 18, pass 18 | Pass 18, pass 18 |
+| Wrong count of 120 | Invalid, fail 6 | Fail 7, fail 6 |
+| Unsupported purchase of 40 buses | Invalid, invalid | Fail 15, fail 16 |
+
+The raw replies and computed totals are in `results/judge-smoke/p15-gemma-computed-20261217-194150.sqlite`. Replaying the old six replies yielded the same computed totals. On the 16-point unsupported case, the judge listed the unsupported claim while awarding full points for `no_unsupported_claims`. This is a case for human calibration before transfer is automated.
+
 ## Resume here
 
-1. Evaluate a versioned score format in which the application computes the sum of validated criterion scores. Compare candidate judges against human-labeled packages before enabling automatic transfer. Include a valid citation attached to an incorrect figure.
+1. Compare candidate judges against human-labeled packages before enabling automatic transfer. Include unsupported claims, correct citations attached to incorrect figures, and cases where the judgment's explanation and criterion scores disagree.
 2. Review the policy for explicitly historical questions. Add a separate test for the active count and the requested historical count before changing retrieval.
 3. Finish the M15/M16 human review and build Phase 11 transfer preparation. Keep failed or invalid judgments from being delivered to the parent.
 
