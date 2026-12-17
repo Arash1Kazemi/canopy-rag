@@ -1,0 +1,26 @@
+# Project handoff · 17 December 2026
+
+The latest committed implementation at `26741bc` covers Phase 10. This session upgraded the legacy database and ran the Phase 8 and Phase 10 model checks.
+
+## SQLite and ingestion
+
+The migration adds `real_file` and `real_format` to a legacy manifest. It matches the original file path to populate the new fields and imports newer CSV datasets missing from SQLite. It preserves already imported rows. The local database now has five real-file entries. A separate ingestion run read the two DOCX and two text PDFs, registered 20 items and one new version, and skipped the D12 copy. D19 used Markdown in that run. Its image-only PDF still needs an OCR run.
+
+## Live model results
+
+Phase 8 ran the 26 City questions with both P01 and P13, using `words80`, k=3, Qwen3 Embedding 0.6B and Phi-4 Mini. Both prompts scored 23/26 overall. M01, which uses the answerable questions, was 0.870 versus 0.913 in the Phase 2 baseline. Retrieval hit rate was 0.957 versus 1.000. The comparison files are in `results/phase8-core-p01` and `results/phase8-core-p13`.
+
+- Q06 received both reports in its context and answered with Route 12 only. P13 showed the same failure.
+- Q08 became a false refusal. Its generated answer had no valid citation. The gold document D18 appeared in retrieval.
+- Q22 correctly refused at N6. The retrieval list contained only N6 sources.
+- Q26 asks for the January count of 120 from D10 v1. Both runs answered 135 from v2. This exposes a gap between the active-version retrieval policy and the historical question. Keep the original answer key as evidence.
+
+Phase 10 ran P14 with Phi-4 Mini at layer 1. Each of the three checks ran twice. All six replies were wrapped in Markdown fences and the strict parser rejected them. No judgment passed. The raw replies are in the local `results/judge-smoke/2026-12-17-p14.sqlite` database under run IDs `g1-good`, `g1-wrong`, and `g1-unsupported`.
+
+## Resume here
+
+1. Try Ollama JSON output for the judge while keeping the strict rubric validator. Repeat the good, wrong and unsupported cases. Check factual discrimination once replies parse.
+2. Review the policy for explicitly historical questions. Add a separate test for the active count and the requested historical count before changing retrieval.
+3. Finish the M15/M16 human review and build Phase 11 transfer preparation. Keep failed or invalid judgments from being delivered to the parent.
+
+The network-off run, chunking comparison, duplicate tuning and [supervisor decisions](supervisor_questions.md) also remain open. Auto-review blocked uploading selected source files to the external DeepSeek provider. The two generic requests sent without project files returned no result before they were stopped.
