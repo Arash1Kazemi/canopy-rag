@@ -1,6 +1,6 @@
 # Project handoff · 17 December 2026
 
-The latest committed implementation at `26741bc` covers Phase 10. This session upgraded the legacy database and ran the Phase 8 and Phase 10 model checks.
+Phase 10 is implemented. The earlier session upgraded the legacy database and ran the first live checks. The follow-up enabled Ollama JSON output for the judge and repeated the three Phase 10 cases.
 
 ## SQLite and ingestion
 
@@ -17,10 +17,22 @@ Phase 8 ran the 26 City questions with both P01 and P13, using `words80`, k=3, Q
 
 Phase 10 ran P14 with Phi-4 Mini at layer 1. Each of the three checks ran twice. All six replies were wrapped in Markdown fences and the strict parser rejected them. No judgment passed. The raw replies are in the local `results/judge-smoke/2026-12-17-p14.sqlite` database under run IDs `g1-good`, `g1-wrong`, and `g1-unsupported`.
 
+### Phase 10 JSON rerun
+
+The judge asks Ollama for JSON. The parser verifies the rubric keys, integer ranges and total. Both prompts used R1 and the layer 1 threshold of 18/20.
+
+| City case | Phi-4 Mini with P14 | Phi-4 Mini with P15 | Gemma 3 4B with P15 |
+|---|---|---|---|
+| Correct count of 135 | Invalid, invalid. Each declared total differed from its criterion sum. | Pass 18, fail 14. The repeats disagreed about the detail needed and how to score uncertainty. | Pass 18, pass 18. Both explanations agreed with the source. |
+| Incorrect count of 120 | Fail 15, fail 15. Both explanations treated the count as accurate. | Fail 3, fail 2. Both explanations identified the contradiction with the source. | Invalid, fail 6. Both spotted the contradiction. One total disagreed with the criteria. |
+| Unsupported purchase of 40 buses | Fail 14, fail 14. Both identified the unsupported purchase. | Invalid, invalid. One total differed from its sum and one score exceeded the criterion limit. | Invalid, invalid. Both spotted the unsupported purchase and returned inconsistent totals. |
+
+All 18 replies decoded as JSON objects. The local run databases are `results/judge-smoke/p14-json-20261217-192832.sqlite`, `results/judge-smoke/p15-json-20261217-193008.sqlite` and `results/judge-smoke/p15-gemma-json-20261217-193226.sqlite`. P14 is the default and P15 is available for experiments. The approved OpenCode request with `cli_judge.py` returned no DeepSeek review before it was stopped.
+
 ## Resume here
 
-1. Try Ollama JSON output for the judge while keeping the strict rubric validator. Repeat the good, wrong and unsupported cases. Check factual discrimination once replies parse.
+1. Evaluate a versioned score format in which the application computes the sum of validated criterion scores. Compare candidate judges against human-labeled packages before enabling automatic transfer. Include a valid citation attached to an incorrect figure.
 2. Review the policy for explicitly historical questions. Add a separate test for the active count and the requested historical count before changing retrieval.
 3. Finish the M15/M16 human review and build Phase 11 transfer preparation. Keep failed or invalid judgments from being delivered to the parent.
 
-The network-off run, chunking comparison, duplicate tuning and [supervisor decisions](supervisor_questions.md) also remain open. Auto-review blocked uploading selected source files to the external DeepSeek provider. The two generic requests sent without project files returned no result before they were stopped.
+The network-off run, chunking comparison, duplicate tuning and [supervisor decisions](supervisor_questions.md) also remain open.

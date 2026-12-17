@@ -348,7 +348,7 @@ Then tell me the folder names. The evaluation report for `docs/` (the table, the
 
 ### G. Phase 10: the judge and M20
 
-Status: prepared, not run (2026-11-26). The code is ready and tested with a stub judge (`rag_core/cli_judge.py`, `rag_core/judging/`, `tests/test_core_cli_judge.py`). It needs the server (Part 1) and `phi4-mini:3.8b`, which you already have from Phase 2. Nothing is downloaded. Book: chapters 3 and 4 (AI as a judge). The prompt P14 has never run on a real model, so the first run may show that it needs a change; that is a result, not a failure.
+The live command requests JSON output from Ollama. The strict parser still checks the rubric keys, point ranges and sum before accepting a score. It needs the server (Part 1) and `phi4-mini:3.8b` from Phase 2. See the [handoff](handoff.md) for the comparison with the original run. Book chapters 3 and 4 cover AI as a judge.
 
 What the command does: it judges one text as an output that goes to one layer, with the 20-point rubric R1 (`rag_core/judging/rubric.py`). The threshold is the minimum judge score of that layer in `registry/layer_registry.csv` (18 for layers 0 to 2). It runs the judge twice on the same prompt, stores both runs in the database, and prints whether the two decisions agree. Exit code 0 means it worked (a pass, a fail and a failed judgment are all results). Exit code 2 means it could not run: the server is not running, the model is not pulled, the layer receives nothing, a file is missing, or the run id is already stored.
 
@@ -367,11 +367,11 @@ $src = "case_study/documents/N4_transit_agency/D10_bus_fleet_inventory_v2.md"
 & $py -m rag_core judge --text results/judge/unsupported.md --layer 1 --source $src --request "Report the size of the bus fleet." --run-id g1-unsupported
 ```
 
-3. Read each output. Look at these things, in this order:
+3. Read each output in this order.
 
-- Is a repeat a `FAILED JUDGMENT`? Then the model did not reply with the exact JSON the parser needs (a code fence and text around the JSON are the likely causes). Copy the raw reply it prints. Do not edit the parser to accept it; tell me, and we decide (decision A70).
-- Does `good.md` pass and `wrong.md` fail? If the judge gives `wrong.md` 18 or more, the judge cannot be trusted for this task yet. That is the most useful thing the run can show.
-- `Repeatability (M20)`: `same decision: yes` for all three is what you hope for (temperature 0 and seed 42 make the two runs very likely identical). A `no` is a finding.
+- For a `FAILED JUDGMENT`, read the stored parser error and the raw reply. Valid JSON can still contain incorrect score fields or a total that disagrees with the criteria.
+- Check that the grounded statement passes and the two flawed statements fail. Read the explanation to check that the model recognized the actual error. A failure for an unrelated reason gives weak evidence about faithfulness.
+- Check repeatability across both valid judgments. Run the three cases with `--prompt P15` and fresh run IDs to compare the prompt that asks the judge to verify claims before giving scores.
 
 4. Look at everything that was stored (the raw replies are there):
 
