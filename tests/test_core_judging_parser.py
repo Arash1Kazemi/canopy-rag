@@ -72,6 +72,12 @@ def test_zero_is_a_valid_score():
     assert parse_judge_reply(reply(0), DEFAULT_RUBRIC).parsed.total == 0
 
 
+@pytest.mark.parametrize("reported_total", [None, 14, 25, -1, "20"])
+def test_total_comes_from_the_criteria_regardless_of_model_total(reported_total):
+    result = parse_judge_reply(reply(18, total=reported_total), DEFAULT_RUBRIC)
+    assert result.ok and result.parsed.total == 18
+
+
 # ------------------------------------------------------------------ the parser, bad output: each one is a failed judgment
 BAD = {
     "empty": "",
@@ -85,18 +91,13 @@ BAD = {
     "an unknown criterion": reply(scores={**FULL, "style": 1}),
     "a score above its maximum": reply(scores={**FULL, "faithfulness": 6}),
     "a negative score": reply(scores={**FULL, "clarity": -1}),
-    "a total above 20": reply(20, total=21),
-    "a total that does not match": reply(20, total=19),
-    "a total below zero": reply(scores={k: 0 for k in FULL}, total=-1),
     "a float score": reply(scores={**FULL, "clarity": 1.5}),
     "a float that looks whole": '{"scores": {"faithfulness": 5.0, "completeness": 4, "detail_fit": 3, "uncertainty": 3, '
                                 '"clarity": 2, "citability": 2, "no_unsupported_claims": 1}, "total": 20, "explanation": "x"}',
     "a score as text": reply(scores={**FULL, "clarity": "2"}),
     "a boolean score": reply(scores={**FULL, "no_unsupported_claims": True}),
     "a null score": reply(scores={**FULL, "clarity": None}),
-    "a total as text": reply(20, total="20"),
     "the scores missing": reply(scores={}),
-    "no total": reply(20, total=None),
     "no explanation": reply(20, explanation=None),
     "an empty explanation": reply(20, explanation="  "),
     "the scores not an object": reply(scores=[5, 4, 3, 3, 2, 2, 1]),
@@ -122,7 +123,6 @@ def test_a_reply_that_is_not_text_never_raises(raw):
 
 def test_the_error_names_the_problem():
     assert "clarity" in parse_judge_reply(BAD["a criterion missing"], DEFAULT_RUBRIC).error
-    assert "total" in parse_judge_reply(BAD["a total that does not match"], DEFAULT_RUBRIC).error
     assert "faithfulness" in parse_judge_reply(BAD["a score above its maximum"], DEFAULT_RUBRIC).error
     assert "JSON" in parse_judge_reply(BAD["garbage"], DEFAULT_RUBRIC).error
 

@@ -1,25 +1,21 @@
 """The strict score parser (Phase 10, proposal 16.2).
 
-The judge must reply with one JSON object and nothing else:
+The judge must reply with one JSON object:
 
-    {"scores": {<criterion key>: <whole number>, ...}, "total": <whole number>, "explanation": "<text>",
+    {"scores": {<criterion key>: <whole number>, ...}, "explanation": "<text>",
      "missing_information": [<text>], "unsupported_claims": [<text>], "suggested_fix": "<text>"}
 
-The last three are optional. The parser accepts exactly this and refuses everything else (decision A70): no code fence, no
-text around the object, no repaired number, no float, no text for a number, no missing or extra criterion, no score above its
-maximum or below 0, no total that differs from the sum, no total outside 0 to 20, no field it does not know (so a "verdict" or
-"passed" written by the model is refused: the system decides pass or fail). Any failure is a failed judgment, which is never a
-pass. `parse_judge_reply` never raises.
+The last three fields are optional. Older prompts may include a `total` field, which is kept in the raw reply for audit.
+The parser computes the authoritative total from the validated criterion scores. Malformed JSON, unknown fields, repeated
+keys and missing or out-of-range scores still invalidate the judgment.
 """
 import json
 from dataclasses import dataclass
 from typing import Optional
 
-from .rubric import RUBRIC_TOTAL
-
-REQUIRED = ("scores", "total", "explanation")
+REQUIRED = ("scores", "explanation")
 LISTS = ("missing_information", "unsupported_claims")
-OPTIONAL = LISTS + ("suggested_fix",)
+OPTIONAL = LISTS + ("suggested_fix", "total")
 
 
 class _Refused(ValueError):
@@ -100,22 +96,15 @@ def _read(raw, rubric):
         if not 0 <= value <= criterion.points:
             raise _Refused(f"the score of {criterion.key} is {value}, but it must be from 0 to {criterion.points}")
 
-    total = body["total"]
-    if not _whole(total):
-        raise _Refused(f"total must be a whole number, not {total!r}")
-    if not 0 <= total <= RUBRIC_TOTAL:
-        raise _Refused(f"total is {total}, but it must be from 0 to {RUBRIC_TOTAL}")
-    summed = sum(scores[k] for k in rubric.keys)
-    if total != summed:
-        raise _Refused(f"total is {total}, but the criteria add up to {summed}")
-
     explanation = body["explanation"]
     if not isinstance(explanation, str) or not explanation.strip():
         raise _Refused("the explanation must be a text that is not empty")
     fix = body.get("suggested_fix", "")
     if not isinstance(fix, str):
         raise _Refused("suggested_fix must be a text")
-    return ParsedScore(tuple((k, scores[k]) for k in rubric.keys), total, explanation.strip(),
+    criterion_scores = tuple((key, scores[key]) for key in rubric.keys)
+    total = sum(points for _, points in criterion_scores)
+    return ParsedScore(criterion_scores, total, explanation.strip(),
                        _texts(body, "missing_information"), _texts(body, "unsupported_claims"), fix.strip())
 
 

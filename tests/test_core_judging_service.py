@@ -57,6 +57,13 @@ def test_threshold_edges_17_18_19(repo, total, outcome):
     assert result.scores[0].outcome == outcome and result.scores[0].total == total
 
 
+def test_only_the_computed_total_drives_decisions_and_storage(repo):
+    raw_replies = (reply(17, total=20), reply(18, total=12))
+    result = service(SequenceLanguageModel(*raw_replies), repo).judge(TEXT, 1, run_id="computed")
+    assert [(score.outcome, score.total) for score in result.scores] == [(FAIL, 17), (PASS, 18)]
+    assert [score.raw_output for score in repo.run("computed")] == list(raw_replies)
+
+
 def test_the_threshold_is_the_one_of_the_target_layer(repo):
     h = layered_hierarchy()
     h.set_layer_rule(1, rule("managerial", score=16))
@@ -77,8 +84,6 @@ def test_a_layer_that_receives_nothing_is_refused_before_the_model_is_called(rep
 @pytest.mark.parametrize("raw", [
     "Score: 20/20, excellent.",                           # garbage
     "",                                                   # empty
-    reply(20, total=25),                                  # total above 20 would reach any threshold
-    reply(20, total=19),                                  # total does not match the criteria
     reply(scores={"faithfulness": 5}),                    # criteria missing
     reply(20, passed=True),                               # the model tries to decide the outcome itself
     "```json\n" + reply(20) + "\n```",                    # a code fence is not repaired

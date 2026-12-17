@@ -348,7 +348,7 @@ Then tell me the folder names. The evaluation report for `docs/` (the table, the
 
 ### G. Phase 10: the judge and M20
 
-The live command requests JSON output from Ollama. The strict parser still checks the rubric keys, point ranges and sum before accepting a score. It needs the server (Part 1) and `phi4-mini:3.8b` from Phase 2. See the [handoff](handoff.md) for the comparison with the original run. Book chapters 3 and 4 cover AI as a judge.
+The live command requests JSON output from Ollama. The parser checks the rubric keys and point ranges, then calculates the total in the application. Any model-supplied total remains in the raw reply for audit. It needs the server (Part 1) and `phi4-mini:3.8b` from Phase 2 by default. Book chapters 3 and 4 cover AI as a judge. See the [decision record](decisions/0001-compute-judge-totals.md) and [run results](handoff.md).
 
 What the command does: it judges one text as an output that goes to one layer, with the 20-point rubric R1 (`rag_core/judging/rubric.py`). The threshold is the minimum judge score of that layer in `registry/layer_registry.csv` (18 for layers 0 to 2). It runs the judge twice on the same prompt, stores both runs in the database, and prints whether the two decisions agree. Exit code 0 means it worked (a pass, a fail and a failed judgment are all results). Exit code 2 means it could not run: the server is not running, the model is not pulled, the layer receives nothing, a file is missing, or the run id is already stored.
 
@@ -369,7 +369,7 @@ $src = "case_study/documents/N4_transit_agency/D10_bus_fleet_inventory_v2.md"
 
 3. Read each output in this order.
 
-- For a `FAILED JUDGMENT`, read the stored parser error and the raw reply. Valid JSON can still contain incorrect score fields or a total that disagrees with the criteria.
+- For a `FAILED JUDGMENT`, read the stored parser error and the raw reply. Valid JSON can still contain missing criteria or values outside the rubric ranges.
 - Check that the grounded statement passes and the two flawed statements fail. Read the explanation to check that the model recognized the actual error. A failure for an unrelated reason gives weak evidence about faithfulness.
 - Check repeatability across both valid judgments. Run the three cases with `--prompt P15` and fresh run IDs to compare the prompt that asks the judge to verify claims before giving scores.
 

@@ -4,7 +4,7 @@ import pytest
 from baseline_runner.ollama_api import OllamaClient, OllamaError
 
 from core_builders import layered_hierarchy, rule
-from judge_builders import reply
+from judge_builders import FULL, reply
 from rag_core import cli_judge
 from rag_core.__main__ import main
 from rag_core.fakes import SequenceLanguageModel
@@ -157,7 +157,7 @@ def test_a_model_that_is_not_pulled_exits_2(files, monkeypatch, capsys):
 
 
 def test_judge_requests_json_from_ollama_and_keeps_rubric_validation(files, monkeypatch):
-    replies = iter((reply(19), reply(19, total=20)))
+    replies = iter((reply(19, total=15), reply(scores={**FULL, "faithfulness": 6}, total=20)))
     requests = []
 
     def transport(method, path, payload):
