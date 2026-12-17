@@ -41,7 +41,7 @@ def make_language_model(args):
     if row["runtime_tag"] not in client.models():
         raise SetupError(f"not downloaded yet: {row['runtime_tag']}. Pull it while online (docs/operator_guide.md, Part 2).")
     return OllamaLanguageModel(row["runtime_tag"], client=client, options=dict(JUDGE_OPTIONS),
-                               think=False if row["thinking_listed"] == "yes" else None)
+                               think=False if row["thinking_listed"] == "yes" else None, json_mode=True)
 
 
 def read_text(path, what):

@@ -156,6 +156,25 @@ def test_a_model_that_is_not_pulled_exits_2(files, monkeypatch, capsys):
     assert "not downloaded yet" in capsys.readouterr().err
 
 
+def test_judge_requests_json_from_ollama_and_keeps_rubric_validation(files, monkeypatch):
+    replies = iter((reply(19), reply(19, total=20)))
+    requests = []
+
+    def transport(method, path, payload):
+        if path == "/api/version":
+            return {"version": "0.0"}
+        if path == "/api/tags":
+            return {"models": [{"name": "phi4-mini:3.8b", "digest": "stub"}]}
+        assert (method, path) == ("POST", "/api/chat")
+        requests.append(payload)
+        return {"message": {"content": next(replies)}}
+
+    monkeypatch.setattr(cli_judge, "make_client", lambda: OllamaClient(transport=transport))
+    assert run(files, "--layer", "1", "--run-id", "judge-json") == 0
+    assert [payload["format"] for payload in requests] == ["json", "json"]
+    assert [(score.outcome, score.total) for score in stored(files)] == [("pass", 19), ("invalid", None)]
+
+
 def test_an_unknown_llm_id_exits_2(files, capsys):
     assert run(files, "--layer", "1", "--llm", "no-such-model") == 2
     assert "unknown model id" in capsys.readouterr().err

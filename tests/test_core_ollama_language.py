@@ -27,6 +27,7 @@ def test_empty_options_keep_the_phase_2_settings_and_record_the_timings():
     (payload,) = http.calls
     assert payload["options"] == {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": 256}
     assert "think" not in payload
+    assert "format" not in payload
     assert model.last_stats.ttft_s == 0.75 and model.last_stats.tokens_per_s == 40 and model.last_stats.prompt_tokens == 300
 
 
