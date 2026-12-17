@@ -45,10 +45,16 @@ The raw replies and computed totals are in `results/judge-smoke/p15-gemma-comput
 
 The judge CLI now flags the whole run for human review if any valid repeat reports an unsupported claim. The calibration tests replay the recorded 16-point Gemma/P15 reply and a variant at the 18-point threshold. Both require review. Phase 11 can consume the review flag when transfer is implemented. [ADR 0002](decisions/0002-review-unsupported-claims.md)
 
+### Phase 11 · Manual transfer preparation
+
+`prepare-transfer` judges a user-supplied draft against evidence for the source node. It derives the destination from the SQLite hierarchy and uses the parent's detail level and threshold. An unsupported-claim review flag, invalid repeat or below-threshold repeat holds the draft. `latest-transfer` checks the current parent relationship and returns the newest eligible saved draft, with a warning when it falls back to an earlier package. CLI tests use real SQLite and scripted model replies. [Decision record](decisions/0003-start-transfer-with-judged-drafts.md)
+
+In the live Gemma 3 4B/P15 smoke test, N4's 135-bus draft passed with a lowest score of 18/20. The next draft added an unsupported future purchase of 40 buses and was held for human review. N1 retrieved the earlier 135-bus draft with a fallback warning.
+
 ## Resume here
 
 1. Compare candidate judges against human-labeled packages before enabling automatic transfer. Include unsupported claims, correct citations attached to incorrect figures, and cases where the judgment's explanation and criterion scores disagree.
 2. Review the policy for explicitly historical questions. Add a separate test for the active count and the requested historical count before changing retrieval.
-3. Finish the M15/M16 human review and build Phase 11 transfer preparation. Keep failed or invalid judgments from being delivered to the parent.
+3. Finish the M15/M16 human review. Extend Phase 11 with model-generated drafts, remaining layer rules, cycle triggers, CSV exports and delivery audit.
 
 The network-off run, chunking comparison, duplicate tuning and [supervisor decisions](supervisor_questions.md) also remain open.

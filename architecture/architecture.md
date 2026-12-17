@@ -18,7 +18,7 @@ The system is split into ten bounded contexts, the proposal's own list. Each con
 | Issue Management | Issues, sub-issues, status, progress, priority, comparison, relative position | `Issue` | Phase 7 (built) | `rag_core/issues/`, `rag_core/workflows/issues.py` |
 | Executor Management | Executor profiles, expertise, matching | `Executor` | Phase 9 | planned |
 | Issue-Knowledge-Executor | Typed relations between issues, knowledge and executors | the IKE model (`ike_model`; its classes come in Phase 9) | Phase 9 | planned |
-| Knowledge Transfer | Cycles, transfer packages, detail levels. The `TransferRule` value is in the shared kernel; the layer registry stores it | `TransferPackage` | Phase 11 | planned |
+| Knowledge Transfer | Cycles, transfer packages, detail levels. The `TransferRule` value is in the shared kernel; the layer registry stores it | `TransferPackage` | Phase 11 | draft preparation and guarded retrieval implemented |
 | Evaluation and Judging | Rubrics, judge scores, thresholds | `JudgeScore` | Phase 10 (built) | `rag_core/judging/`, `rag_core/workflows/judge_prompts.py` |
 | RFP and Proposal Management | RFPs, RFP responses, feedback | `RFP` | Phase 13 | planned |
 | Model and Prompt Management | Model registry, prompt templates, model ports | none (registries) | Phase 2 data, Phase 3 ports | `rag_core/models/`, `models/`, `prompts/` |

@@ -356,6 +356,8 @@ def main(argv=None):
     add_executor_commands(sub)
     from .cli_judge import add_judge_commands
     add_judge_commands(sub)
+    from .cli_transfers import add_transfer_commands
+    add_transfer_commands(sub)
 
     args = parser.parse_args(argv)
     return args.run(args) or 0

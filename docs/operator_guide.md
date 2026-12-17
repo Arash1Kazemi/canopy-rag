@@ -382,6 +382,23 @@ $src = "case_study/documents/N4_transit_agency/D10_bus_fleet_inventory_v2.md"
 
 5. M20 needs about 20 packages, and they come from Phase 11. For now this run is only a smoke test, so write no number in `metrics/metrics.csv`. Tell me the three run ids and what you saw. To see a different threshold, change `min_judge_score` of one layer in `registry/layer_registry.csv` and run the same command with `--layer` of that layer (the supervisor decides the real value).
 
+## Phase 11 · Prepare and retrieve a transfer
+
+Run from `UNI-Project` with Ollama started and `$py` set as in Part 1. Create a draft in a scratch directory. Supply the evidence that belongs to the sending node. This example sends from the Transit Agency (N4) to Transport (N1).
+
+```powershell
+$transferDemo = Join-Path ([System.IO.Path]::GetTempPath()) "city-transfer-demo"
+New-Item -ItemType Directory -Force -Path $transferDemo | Out-Null
+$draft = Join-Path $transferDemo "draft.md"
+$db = Join-Path $transferDemo "project.sqlite"
+Set-Content -LiteralPath $draft "The Transit Agency has 135 buses [D10_bus_fleet_inventory_v2]."
+$evidence = "case_study/documents/N4_transit_agency/D10_bus_fleet_inventory_v2.md"
+& $py -m rag_core prepare-transfer --db $db --node N4 --text $draft --source $evidence --request "Report the size of the bus fleet." --llm gemma3-4b --prompt P15
+& $py -m rag_core latest-transfer --db $db --node N4 --parent N1
+```
+
+Preparation prints `Ready` or `Held` and records the judge run ID. A review flag holds the draft even when the scores reach the threshold. Retrieval prints only eligible content and needs no model. It exits with code 1 when no eligible package exists and code 2 when the requested relationship is invalid. When it falls back to an older package, it sends a warning to stderr. [Phase 11 decision](decisions/0003-start-transfer-with-judged-drafts.md)
+
 ## Executors and IKE
 
 Phase 9. These commands need no model and no Ollama. They use `data/project.sqlite` (or `--db FILE`, or `RAG_DATA_DB`), like the issue commands. The people of `case_study/people.csv` become executors the first time you run any of them; running again adds nobody. Exit code 2 means an unknown node, issue or executor, or a database without a hierarchy (run `migrate-db` first).
